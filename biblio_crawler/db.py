@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS notifications_log (
     sent_date TEXT NOT NULL,
     UNIQUE(account, loan_id, notice_type, sent_date)
 );
+
+CREATE TABLE IF NOT EXISTS heartbeats (
+    account TEXT PRIMARY KEY,
+    last_sent_at TEXT NOT NULL
+);
 """
 
 
@@ -353,3 +358,22 @@ def claim_notification(
     )
     conn.commit()
     return cur.rowcount == 1
+
+
+def get_last_heartbeat(conn: sqlite3.Connection, account: str) -> Optional[str]:
+    row = conn.execute(
+        "SELECT last_sent_at FROM heartbeats WHERE account = ?", (account,)
+    ).fetchone()
+    return row["last_sent_at"] if row else None
+
+
+def record_heartbeat(conn: sqlite3.Connection, account: str, sent_date: Optional[str] = None) -> None:
+    sent_date = sent_date or date.today().isoformat()
+    conn.execute(
+        """
+        INSERT INTO heartbeats (account, last_sent_at) VALUES (?, ?)
+        ON CONFLICT(account) DO UPDATE SET last_sent_at=excluded.last_sent_at
+        """,
+        (account, sent_date),
+    )
+    conn.commit()

@@ -24,6 +24,9 @@ class AccountConfig:
     # ntfy access token for this account, if it needs a different one than
     # the library/global default. None means "inherit".
     ntfy_token: Optional[str] = None
+    # Overrides the library's heartbeat_days for this account only. None
+    # (default) means "inherit the library's heartbeat_days setting".
+    heartbeat_days: Optional[int] = None
 
 
 @dataclass
@@ -44,6 +47,11 @@ class LibraryConfig:
     # Days-before-due-date to send an expiry reminder. Once the due date
     # has passed, a notification is sent every day regardless of this list.
     reminder_days: list[int] = field(default_factory=lambda: list(DEFAULT_REMINDER_DAYS))
+    # Send a "still alive" heartbeat notification (loan/overdue counts,
+    # balance) if this many days have passed since the last one, so a
+    # silently-broken/stopped service doesn't go unnoticed just because no
+    # renewal/expiry events happened to fire. Set to None to disable.
+    heartbeat_days: Optional[int] = 7
 
     def __post_init__(self) -> None:
         base = self.base_url.rstrip("/")

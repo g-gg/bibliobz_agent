@@ -43,10 +43,14 @@ Edit `config.yaml`:
   Overridable per-library/per-account, same pattern as `ntfy_topic`.
 - `reminder_days` — which days-before-due-date to send an expiry reminder
   for (default `[10, 7, 5, 3, 2, 1]`).
+- `heartbeat_days` — send a "still running" notification once this many
+  days have passed since the last one (default `7`), regardless of whether
+  any renewal/expiry notification fired in between. Set to `null` to
+  disable. Overridable per-account, same pattern as `auto_extend`.
 
 ### Notifications (ntfy)
 
-Two kinds of push notifications are sent (per account, to its resolved
+Three kinds of push notifications are sent (per account, to its resolved
 `ntfy_topic`):
 
 - **Renewed** — after any successful auto-extension in a run, one
@@ -60,6 +64,15 @@ Two kinds of push notifications are sent (per account, to its resolved
   the item is returned or renewed). If several distinct due dates need
   notifying in the same run, the most urgent (earliest/most overdue) is
   sent first.
+- **Heartbeat** — a low-priority "still running" ping sent once every
+  `heartbeat_days` (default 7, per-account overridable), reporting the
+  current active loan count, how many are overdue, and the fees balance.
+  Exists so a crawler that's silently stopped running (cron broke, box is
+  down, credentials expired) doesn't go unnoticed just because there
+  happened to be no renewals/expiries to report in the meantime — if this
+  stops arriving, the service itself has stopped. Tracked in a `heartbeats`
+  table (one row per account, last-sent date) independent of
+  `notifications_log`.
 - A `notifications_log` table dedupes by `(account, loan, notice_type,
   day)`, so re-running the crawler multiple times on the same day won't
   re-send the same reminder — but an "overdue" notice is a distinct
@@ -131,6 +144,8 @@ Each run appends to `logs/crawler.log` and to the SQLite database
   `"Egger, Georg"`) per account.
 - `notifications_log` — dedupe record of which push notifications have
   already been sent (see Notifications below).
+- `heartbeats` — one row per account with the date its last "still running"
+  heartbeat notification was sent (see Notifications below).
 
 All of these tables are keyed by account `name` (the `library` column),
 not by the physical library, so multiple accounts on the same library stay

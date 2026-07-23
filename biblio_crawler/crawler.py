@@ -213,6 +213,49 @@ def _send_expiry_notifications(
             log.exception("[%s] failed to send ntfy expiry notification for %s", tag, due_date)
 
 
+def _send_heartbeat_notification(
+    conn: sqlite3.Connection,
+    cfg: LibraryConfig,
+    account: AccountConfig,
+    tag: str,
+    ntfy_server: str,
+    topic: str,
+    token: Optional[str],
+    active_rows: list[sqlite3.Row],
+    fees_balance: Optional[float],
+) -> None:
+    """Send a periodic "still running" heartbeat so a silently-broken or
+    stopped service doesn't go unnoticed just because no renewal/expiry
+    event happened to fire in a while. Fires once every ``heartbeat_days``
+    (library default, overridable per account) regardless of what else
+    happened in this run.
+    """
+    heartbeat_days = account.heartbeat_days if account.heartbeat_days is not None else cfg.heartbeat_days
+    if heartbeat_days is None:
+        return
+
+    today = date.today()
+    last_sent = db.get_last_heartbeat(conn, account.name)
+    if last_sent is not None and (today - date.fromisoformat(last_sent)).days < heartbeat_days:
+        return
+
+    overdue = sum(1 for row in active_rows if date.fromisoformat(row["due_date"]) < today)
+    balance = f"{fees_balance:.2f} EUR".replace(".", ",") if fees_balance is not None else "unbekannt"
+
+    title = f"{account.name}: Dienst läuft"
+    message = (
+        f"{len(active_rows)} Medium(en) ausgeliehen, {overdue} überfällig.\n"
+        f"Saldo: {balance}"
+    )
+    try:
+        notify.send_ntfy(
+            ntfy_server, topic, title, message, priority=1, tags=["gear"], token=token
+        )
+        db.record_heartbeat(conn, account.name, today.isoformat())
+    except Exception:
+        log.exception("[%s] failed to send ntfy heartbeat notification", tag)
+
+
 def run_account(
     conn: sqlite3.Connection,
     cfg: LibraryConfig,
@@ -357,6 +400,9 @@ def run_account(
         ).fetchall()
         _send_expiry_notifications(
             conn, cfg, account, tag, ntfy_server, topic, token, fresh_rows, by_copy_id
+        )
+        _send_heartbeat_notification(
+            conn, cfg, account, tag, ntfy_server, topic, token, fresh_rows, summary["fees_balance"]
         )
 
     return summary
