@@ -1,0 +1,7 @@
+config.yaml
+*.sqlite3
+logs/
+__pycache__/
+*.pyc
+.venv/
+.claude/

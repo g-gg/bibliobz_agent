@@ -1,0 +1,77 @@
+# Copy this file to config.yaml and fill in your real credentials.
+# config.yaml is meant to stay local (see .gitignore) — never commit real passwords.
+
+libraries:
+  - name: terlan
+    # Portal base URL, no trailing slash. The account page and login page
+    # are resolved relative to this.
+    base_url: "https://biblio.bz.it/terlan"
+
+    # One or more accounts (Leseausweisnummer + Passwort) to crawl on this
+    # library. Each account's data (loans, fees, personal data) is kept
+    # separate in the database, keyed by its "name" here.
+    accounts:
+      - name: georg
+        username: "CHANGEME"
+        password: "CHANGEME"
+        auto_extend: true
+
+      - name: anna
+        username: "CHANGEME"
+        password: "CHANGEME"
+        # Per-account override of the library's auto_extend setting below
+        # (e.g. disable auto-renewal just for this account). Omit to
+        # inherit the library's auto_extend value.
+        auto_extend: false
+        # Per-account override of the library's ntfy_topic below (e.g. a
+        # separate topic so this person gets their own phone notifications).
+        # Omit to inherit the library's ntfy_topic.
+        # ntfy_topic: "biblio-anna"
+        # Per-account override of the ntfy access token, if this account
+        # needs a different one. Omit to inherit library/global ntfy_token.
+        # ntfy_token: "CHANGEME"
+
+    # Shorthand for a single account (equivalent to one entry above with
+    # name: terlan): just set these instead of "accounts:".
+    # username: "CHANGEME"
+    # password: "CHANGEME"
+
+    # Login and account page URLs. Both default to "<base_url>/Login" and
+    # "<base_url>/Mein-Konto" if omitted, which matches the Terlan portal.
+    # Override only if a library uses different page slugs.
+    # login_url: "https://biblio.bz.it/terlan/Login"
+    # account_url: "https://biblio.bz.it/terlan/Mein-Konto"
+
+    # Extend a loan automatically once its due date is this many days away
+    # (0 = only on the due date itself).
+    extend_before_days: 1
+
+    # Actually perform the extension postback. Set to false to only
+    # crawl/record data without ever renewing anything (dry run).
+    auto_extend: true
+
+    # Default ntfy topic for push notifications for all accounts on this
+    # library (override per-account above). Leave unset to disable
+    # notifications entirely.
+    ntfy_topic: "biblio"
+
+    # Days-before-due-date to send a "medium expiring soon" push
+    # notification. Once a medium's due date has passed, a notification is
+    # sent every day regardless of this list, until it's returned/renewed.
+    # reminder_days: [10, 7, 5, 3, 2, 1]
+
+# ntfy server to publish to. Defaults to the public https://ntfy.sh; point
+# this at a self-hosted instance if you have one. If your server is mounted
+# behind a reverse proxy under a sub-path, include that path here too.
+ntfy_server: "http://192.168.1.106:2586"
+
+# Access token for publishing to the (access-controlled) ntfy topic above.
+# Only needed if the topic isn't open to anonymous publishing. Can be
+# overridden per-library/per-account (see ntfy_token above).
+ntfy_token: "CHANGEME"
+
+# Path to the SQLite database file used to store crawl history.
+database: "biblio.sqlite3"
+
+# Directory for per-run log files.
+log_dir: "logs"
