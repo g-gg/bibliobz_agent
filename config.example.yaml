@@ -11,22 +11,20 @@ libraries:
     # library. Each account's data (loans, fees, personal data) is kept
     # separate in the database, keyed by its "name" here.
     accounts:
-      - name: georg
+      - name: user1
         username: "CHANGEME"
         password: "CHANGEME"
         auto_extend: true
 
-      - name: anna
+      - name: user2
         username: "CHANGEME"
         password: "CHANGEME"
+
         # Per-account override of the library's auto_extend setting below
         # (e.g. disable auto-renewal just for this account). Omit to
         # inherit the library's auto_extend value.
         auto_extend: false
-        # Per-account override of the library's ntfy_topic below (e.g. a
-        # separate topic so this person gets their own phone notifications).
-        # Omit to inherit the library's ntfy_topic.
-        # ntfy_topic: "biblio-anna"
+
         # Per-account override of the ntfy access token, if this account
         # needs a different one. Omit to inherit library/global ntfy_token.
         # ntfy_token: "CHANGEME"
@@ -60,10 +58,17 @@ libraries:
     # sent every day regardless of this list, until it's returned/renewed.
     # reminder_days: [10, 7, 5, 3, 2, 1]
 
+    # Send a "still running" heartbeat notification (loan count, overdue
+    # count, fees balance) once this many days have passed since the last
+    # one, regardless of whether any renewal/expiry notification fired in
+    # between — so a silently-stopped crawler doesn't go unnoticed. Set to
+    # null to disable. Can be overridden per-account (see accounts above).
+    heartbeat_days: 7
+
 # ntfy server to publish to. Defaults to the public https://ntfy.sh; point
 # this at a self-hosted instance if you have one. If your server is mounted
 # behind a reverse proxy under a sub-path, include that path here too.
-ntfy_server: "http://192.168.1.106:2586"
+ntfy_server: "http://<NTFYSERVER>:2586"
 
 # Access token for publishing to the (access-controlled) ntfy topic above.
 # Only needed if the topic isn't open to anonymous publishing. Can be
